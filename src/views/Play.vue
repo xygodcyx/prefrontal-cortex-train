@@ -90,7 +90,7 @@ const back = () => goBack(`/g/${game.id}`)
 </script>
 
 <template>
-  <div class="play" :style="{ '--c': game.color, '--c-soft': tint(game.color, 0.14) }">
+  <div class="play" :style="{ '--c': game.color, '--c-soft': tint(game.color, 0.22) }">
     <div class="play-top">
       <button class="icon-btn" aria-label="退出" @click="back"><Icon :d="icons.close" /></button>
       <div class="play-title">
@@ -114,8 +114,10 @@ const back = () => goBack(`/g/${game.id}`)
       <GameTile :game="game" size="lg" />
       <div class="r-title">{{ game.name }}</div>
       <div class="r-sub">{{ label }}</div>
-      <div class="r-score">
-        {{ spec.fmt(result.res.score) }}<small v-if="spec.unit">{{ spec.unit }}</small>
+      <div class="r-score-box">
+        <div class="r-score">
+          {{ spec.fmt(result.res.score) }}<small v-if="spec.unit">{{ spec.unit }}</small>
+        </div>
       </div>
       <div v-if="result.isRecord" class="r-badge gold"><Icon :d="icons.trophy" />新纪录！</div>
       <div v-else-if="result.prevBest == null" class="r-badge">首次记录</div>

@@ -2,6 +2,8 @@
 import { onMounted, ref } from 'vue'
 import type { GameMeta } from '@/core/types'
 import { drawPoster } from '@/core/poster'
+import { profile } from '@/core/profile'
+import { getGameLevel } from '@/core/level'
 import { getToy, supports, toyErrorText } from '@/core/toy'
 
 const props = defineProps<{
@@ -58,7 +60,15 @@ async function makePoster() {
     }
   }
   try {
-    poster.value = await drawPoster({ ...props, qr })
+    const lv = getGameLevel()
+    const tag = [
+      profile.loaded ? profile.nickname : '',
+      profile.loaded && profile.level !== undefined ? `LV${profile.level}` : '',
+      `Lv.${lv.level} ${lv.title}`,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    poster.value = await drawPoster({ ...props, qr, playerTag: tag })
   } finally {
     making.value = false
   }

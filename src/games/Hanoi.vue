@@ -146,10 +146,11 @@ function done() {
   })
 }
 
-/** 圆盘宽度与颜色 */
+/** 圆盘宽度与颜色（扁平高对比色板） */
+const DISK_PALETTE = ['#38bdf8', '#4ade80', '#ffd43b', '#fb923c', '#ff6b6b', '#f472b6', '#c084fc']
 const diskStyle = (size: number) => {
   const k = n === 1 ? 1 : (size - 1) / (n - 1)
-  return { width: `${30 + 66 * k}%`, background: `hsl(${170 - k * 150} 68% 60%)` }
+  return { width: `${30 + 66 * k}%`, background: DISK_PALETTE[(size - 1) % DISK_PALETTE.length] }
 }
 
 onMounted(() => {

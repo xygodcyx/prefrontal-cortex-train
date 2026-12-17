@@ -29,8 +29,16 @@ export interface ContainerState {
   changedFields: string[]
 }
 
+export interface UserProfile {
+  avatar: string
+  nickname: string
+  level?: number
+  toyOpenId?: string
+}
+
 export interface ToySDK {
   isSupport(ability: string): Promise<boolean>
+  getUserProfile(): Promise<UserProfile>
   share(req: { path: string }): Promise<void>
   getQrCode(req?: { path?: string; size?: number }): Promise<{ base64: string; url: string }>
   sharePicture(req: { url?: string; base64Data?: string }): Promise<void>
@@ -61,6 +69,9 @@ export interface ToyError {
 
 export const getToy = (): ToySDK | null => window.toy ?? null
 
+/** 是否处于 Toy 创作者预览页（/toy/preview/...）：预览页禁止写入，且新建预览尚无正式 toy_id */
+export const isPreview = () => /^\/toy\/preview(?:\/|$)/.test(location.pathname)
+
 const supportCache = new Map<string, Promise<boolean>>()
 
 /** 能力探测（结果缓存）；无 SDK 时恒为 false */
@@ -81,6 +92,7 @@ export const isRateLimited = (e: unknown) => (e as ToyError | undefined)?.code =
 /** 把 SDK 错误转换成给用户看的提示 */
 export function toyErrorText(e: unknown): string {
   if (isRateLimited(e)) return '请求太频繁，请稍后再试'
+  if (isPreview()) return '预览模式暂不支持，正式发布后生效'
   switch (errType(e)) {
     case 'not_logged_in': return '登录哔哩哔哩后才能使用'
     case 'user_denied': return '你取消了授权'

@@ -13,7 +13,7 @@ const ROUNDS = 5
 const SPD = ({ slow: 150, mid: 230, fast: 320 } as Record<string, number>)[String(g.settings.speed)] || 230
 const CUE_MS = 2200
 const MOVE_MS = 6500
-const COLOR = '#06b6d4'
+const COLOR = '#38bdf8'
 
 const wrap = ref<HTMLDivElement>()
 const canvas = ref<HTMLCanvasElement>()
@@ -137,40 +137,41 @@ function draw(t: number) {
   c.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy)
 
   const dark = window.matchMedia('(prefers-color-scheme: dark)').matches
-  const base = dark ? '#5b6f80' : '#a9b9c9'
+  const ink = dark ? '#f4f1ea' : '#141414'
+  const base = dark ? '#3f3f46' : '#e7e2d5'
 
   for (const b of balls) {
     let fill = base
     let ring: string | null = null
     let dashed = false
     if (phase === 'cue' && b.target) {
-      const k = 0.55 + 0.45 * Math.sin(t / 140)
-      fill = COLOR
-      c.globalAlpha = 0.25 * k
-      circle(b.x, b.y, R * 1.55)
-      c.fillStyle = COLOR
-      c.fill()
-      c.globalAlpha = 1
+      const k = Math.sin(t / 140) > -0.35
+      fill = k ? '#ffd43b' : COLOR
+      ring = ink
     } else if (phase === 'select' && b.sel) {
       fill = COLOR
-      ring = COLOR
+      ring = ink
     } else if (phase === 'reveal') {
-      if (b.sel && b.target) fill = '#22b07d'
-      else if (b.sel) fill = '#e5484d'
-      else if (b.target) { ring = '#f59f0b'; dashed = true }
+      if (b.sel && b.target) fill = '#22c55e'
+      else if (b.sel) fill = '#ff4d4f'
+      else if (b.target) { ring = '#f59e0b'; dashed = true }
     }
+    // 硬偏移阴影
+    circle(b.x + 7, b.y + 7, R)
+    c.fillStyle = ink
+    c.fill()
+    // 纯色球体 + 粗描边
     circle(b.x, b.y, R)
     c.fillStyle = fill
     c.fill()
-    // 高光
-    circle(b.x - R * 0.32, b.y - R * 0.34, R * 0.28)
-    c.fillStyle = 'rgba(255,255,255,.35)'
-    c.fill()
+    c.lineWidth = 6
+    c.strokeStyle = ink
+    c.stroke()
     if (ring) {
-      c.setLineDash(dashed ? [10, 8] : [])
-      c.lineWidth = 6
+      c.setLineDash(dashed ? [12, 8] : [14, 10])
+      c.lineWidth = 5
       c.strokeStyle = ring
-      circle(b.x, b.y, R + 9)
+      circle(b.x, b.y, R + 16)
       c.stroke()
       c.setLineDash([])
     }

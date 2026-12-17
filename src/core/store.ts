@@ -5,11 +5,13 @@ import { dayKey } from './utils'
 interface Data {
   records: Record<string, RecordItem[]>
   settings: Record<string, Settings>
-  prefs: { sound: boolean; rankAuto: boolean; daysSubmitted: number }
+  prefs: { sound: boolean; rankAuto: boolean; profileAuto: boolean; daysSubmitted: number }
   /** 已出过的题目 id（按题库命名空间），用于跨局去重 */
   seen: Record<string, string[]>
   /** 各游戏各设置组合的历史最佳（记录被裁剪后依然保留） */
   bests: Record<string, Record<string, number>>
+  /** 各游戏累计训练次数（记录被裁剪后依然保留） */
+  counts: Record<string, number>
   /** 训练过的日期（dayKey），用于连续天数 */
   days: string[]
 }
@@ -24,14 +26,20 @@ function load(): Data {
   } catch {
     raw = {}
   }
+  const recs = raw.records || {}
+  const counts: Record<string, number> = { ...(raw.counts || {}) }
+  for (const [id, list] of Object.entries(recs)) {
+    counts[id] = Math.max(counts[id] || 0, list.length)
+  }
   return {
-    records: raw.records || {},
+    records: recs,
     settings: raw.settings || {},
-    prefs: Object.assign({ sound: true, rankAuto: false, daysSubmitted: 0 }, raw.prefs),
+    prefs: Object.assign({ sound: true, rankAuto: false, profileAuto: false, daysSubmitted: 0 }, raw.prefs),
     seen: raw.seen || {},
     bests: raw.bests || {},
+    counts,
     // 旧数据没有 days 字段时从记录中推导
-    days: raw.days || [...new Set(Object.values(raw.records || {}).flat().map(r => dayKey(r.t)))],
+    days: raw.days || [...new Set(Object.values(recs).flat().map(r => dayKey(r.t)))],
   }
 }
 
@@ -51,6 +59,7 @@ export function addRecord(id: string, rec: RecordItem, better: Better) {
   const list = (store.records[id] = store.records[id] || [])
   list.push(rec)
   if (list.length > MAX_PER_GAME) list.splice(0, list.length - MAX_PER_GAME)
+  store.counts[id] = Math.max((store.counts[id] || 0) + 1, list.length)
   mergeBest(id, rec.v, rec.s, better)
   const dk = dayKey(rec.t)
   if (!store.days.includes(dk)) store.days.push(dk)
@@ -69,6 +78,7 @@ export const allRecords = (): RecordItem[] => Object.values(store.records).flat(
 export function clearRecords() {
   store.records = {}
   store.bests = {}
+  store.counts = {}
   store.days = []
   save()
 }

@@ -3,6 +3,7 @@ import App from './App.vue'
 import { deepLinkTarget, router } from './router'
 import { initSafeArea } from './core/toy'
 import { initCloud } from './core/cloud'
+import { initProfile } from './core/profile'
 import './styles/main.css'
 
 // 分享链接 index.html?g=<训练id> → 直接进入该训练
@@ -11,9 +12,10 @@ if (target) void router.replace(target)
 
 createApp(App).use(router).mount('#app')
 
-// B站 Toy 环境：安全区适配 + 云端同步（非 Toy 环境下自动跳过）
+// B站 Toy 环境：安全区适配 + 云端同步 + 已授权资料复用（非 Toy 环境下自动跳过）
 void initSafeArea()
 void initCloud()
+void initProfile()
 
 // 阻止 iOS Safari 双指缩放
 document.addEventListener('gesturestart', e => e.preventDefault())

@@ -6,12 +6,13 @@ import { icons } from '@/core/icons'
 import { BOARDS } from '@/core/boards'
 import { gameById } from '@/games'
 import { getSettings, saveSettings } from '@/core/records'
-import { fixUrl, getToy, toyErrorText, withBackoff, type RankItem, type RankPeriod } from '@/core/toy'
+import { fixUrl, getToy, isPreview, toyErrorText, withBackoff, type RankItem, type RankPeriod } from '@/core/toy'
 import { goBack } from '@/router'
 
 const route = useRoute()
 const router = useRouter()
 const toy = getToy()
+const preview = isPreview()
 
 const PERIODS: [RankPeriod, string][] = [['day', '今日'], ['week', '本周'], ['month', '本月'], ['all', '总榜']]
 
@@ -26,7 +27,7 @@ const loading = ref(false)
 const error = ref('')
 
 async function load(force = false) {
-  if (!toy) return
+  if (!toy || preview) return
   const key = `${boardNo.value}|${period.value}`
   if (!force && cache.has(key)) {
     view.value = cache.get(key)!
@@ -84,7 +85,7 @@ function practice() {
     <header class="subbar">
       <button class="icon-btn" aria-label="返回" @click="goBack('/')"><Icon :d="icons.back" /></button>
       <span class="subbar-title">排行榜</span>
-      <button class="icon-btn" :class="{ ghost: !toy }" aria-label="刷新" :disabled="loading" @click="load(true)">
+      <button class="icon-btn" :class="{ ghost: !toy || preview }" aria-label="刷新" :disabled="loading" @click="load(true)">
         <Icon :d="icons.reset" />
       </button>
     </header>
@@ -112,27 +113,33 @@ function practice() {
         <button v-for="[p, l] in PERIODS" :key="p" :class="{ on: p === period }" @click="period = p">{{ l }}</button>
       </div>
 
-      <div v-if="view" class="my-rank">
-        <span>我的名次</span>
-        <b v-if="view.mine?.ranked">第 {{ view.mine.rank }} 名 · {{ def.fmt(view.mine.score) }}</b>
-        <b v-else-if="view.mine">暂未上榜</b>
-        <b v-else class="muted">{{ view.mineError }}</b>
+      <div v-if="preview" class="panel rank-list">
+        <p class="rank-tip">当前为发布预览页，排行榜在提交审核并正式发布后启用。</p>
       </div>
 
-      <div class="panel rank-list">
-        <p v-if="loading && !view" class="rank-tip">加载中…</p>
-        <p v-else-if="error" class="rank-tip">{{ error }}</p>
-        <template v-else-if="view">
-          <p v-if="!view.list.length" class="rank-tip">还没有人上榜，来当第一名吧</p>
-          <div v-for="it in view.list" :key="it.rank" class="rank-row" :class="{ top: it.rank <= 3 }">
-            <span class="rank-no">{{ it.rank }}</span>
-            <img class="avatar" :src="fixUrl(it.avatar)" alt="" referrerpolicy="no-referrer" loading="lazy" />
-            <span class="rank-name">{{ it.nickname }}</span>
-            <span class="rank-score">{{ def.fmt(it.score) }}</span>
-          </div>
-          <p v-if="view.total != null && view.list.length" class="rank-foot">共 {{ view.total }} 人参与</p>
-        </template>
-      </div>
+      <template v-else>
+        <div v-if="view" class="my-rank">
+          <span>我的名次</span>
+          <b v-if="view.mine?.ranked">第 {{ view.mine.rank }} 名 · {{ def.fmt(view.mine.score) }}</b>
+          <b v-else-if="view.mine">暂未上榜</b>
+          <b v-else class="muted">{{ view.mineError }}</b>
+        </div>
+
+        <div class="panel rank-list">
+          <p v-if="loading && !view" class="rank-tip">加载中…</p>
+          <p v-else-if="error" class="rank-tip">{{ error }}</p>
+          <template v-else-if="view">
+            <p v-if="!view.list.length" class="rank-tip">还没有人上榜，来当第一名吧</p>
+            <div v-for="it in view.list" :key="it.rank" class="rank-row" :class="{ top: it.rank <= 3 }">
+              <span class="rank-no" :class="'r' + it.rank">{{ it.rank }}</span>
+              <img class="avatar" :src="fixUrl(it.avatar)" alt="" referrerpolicy="no-referrer" loading="lazy" />
+              <span class="rank-name">{{ it.nickname }}</span>
+              <span class="rank-score">{{ def.fmt(it.score) }}</span>
+            </div>
+            <p v-if="view.total != null && view.list.length" class="rank-foot">共 {{ view.total }} 人参与</p>
+          </template>
+        </div>
+      </template>
     </template>
   </div>
 </template>

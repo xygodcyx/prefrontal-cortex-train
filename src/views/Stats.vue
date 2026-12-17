@@ -3,10 +3,12 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Icon from '@/components/Icon.vue'
 import GameTile from '@/components/GameTile.vue'
+import UserCard from '@/components/UserCard.vue'
 import { games } from '@/games'
 import { icons } from '@/core/icons'
 import { allRecords, clearRecords, getRecords } from '@/core/store'
 import { bestOf, labelFromKey, lastVariantRecords, scoreSpec, streak, trainingDays } from '@/core/records'
+import { totalRunsCount } from '@/core/level'
 import { dayKey } from '@/core/utils'
 import { cloud, clearCloudRecords } from '@/core/cloud'
 import { getToy } from '@/core/toy'
@@ -16,12 +18,14 @@ import { goBack } from '@/router'
 const hasToy = !!getToy()
 const syncText = computed(() => {
   if (cloud.busy) return '正在同步…'
+  if (cloud.problem === 'preview') return '预览模式暂不写入云端，正式发布后自动同步'
   if (cloud.enabled) return cloud.problem ? '同步失败，稍后会自动重试' : '已同步到哔哩哔哩账号'
   if (cloud.problem === 'not_logged_in') return '登录后可在多台设备间同步记录'
   return '暂时无法同步，记录保存在本机'
 })
 
 const all = computed(() => allRecords())
+const totalRuns = computed(() => totalRunsCount())
 const trainDays = computed(() => trainingDays().size)
 
 const week = computed(() => {
@@ -79,10 +83,12 @@ function onClear() {
       <span class="icon-btn ghost" />
     </header>
 
+    <UserCard />
+
     <section class="summary">
       <div class="sum-item"><b>{{ streak() }}</b><span>连续天数</span></div>
       <div class="sum-item"><b>{{ trainDays }}</b><span>训练天数</span></div>
-      <div class="sum-item"><b>{{ all.length }}</b><span>累计次数</span></div>
+      <div class="sum-item"><b>{{ totalRuns }}</b><span>累计次数</span></div>
     </section>
 
     <div class="panel" style="margin-top: 14px">
@@ -111,12 +117,19 @@ function onClear() {
               <polyline
                 :points="spark(r.g, r.recs).points"
                 fill="none"
-                :stroke="r.g.color"
-                stroke-width="2"
+                stroke="currentColor"
+                stroke-width="2.2"
                 stroke-linecap="round"
                 stroke-linejoin="round"
               />
-              <circle :cx="spark(r.g, r.recs).last[0]" :cy="spark(r.g, r.recs).last[1]" r="3" :fill="r.g.color" />
+              <circle
+                :cx="spark(r.g, r.recs).last[0]"
+                :cy="spark(r.g, r.recs).last[1]"
+                r="3.5"
+                :fill="r.g.color"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
             </svg>
           </span>
           <div class="row-best">

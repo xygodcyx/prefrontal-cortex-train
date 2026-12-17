@@ -5,10 +5,10 @@ import { fmtMs, fmtPct, mean, pick, randInt, rtPoints } from '@/core/utils'
 import FeedbackBubble from '@/components/FeedbackBubble.vue'
 
 const COLORS = [
-  { name: '红', color: '#e5484d' },
-  { name: '绿', color: '#2f9e6e' },
-  { name: '蓝', color: '#3e63dd' },
-  { name: '黄', color: '#e0a100' },
+  { name: '红', color: '#ef4444', fg: '#ffffff' },
+  { name: '绿', color: '#16a34a', fg: '#ffffff' },
+  { name: '蓝', color: '#2563eb', fg: '#ffffff' },
+  { name: '黄', color: '#eab308', fg: '#141414' },
 ] as const
 
 type Task = 'ink' | 'word'
@@ -121,7 +121,7 @@ onMounted(next)
       v-for="(c, i) in COLORS"
       :key="c.name"
       class="st-btn"
-      :style="{ background: c.color }"
+      :style="{ background: c.color, color: c.fg }"
       @pointerdown.prevent="respond(i)"
     >
       {{ c.name }}

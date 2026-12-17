@@ -65,7 +65,7 @@ function newPuzzle() {
   tStart = g.now()
   tFirst = null
   solving = true
-  status.value = cycled ? '题库已全部完成一轮，开始新一轮 🎉' : '先在脑中规划好，再动手'
+  status.value = cycled ? '题库已完成一轮，开始新一轮' : '先在脑中规划好，再动手'
   statusCls.value = cycled ? 'ok' : ''
   updHud()
 }

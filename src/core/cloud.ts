@@ -17,7 +17,7 @@ import { getPool } from '@/games/logic/london'
 import { scoreSpec } from './records'
 import { mergeBest, save, store } from './store'
 import type { RecordItem, Settings } from './types'
-import { errType, getToy, supports, withBackoff } from './toy'
+import { errType, getToy, isPreview, supports, withBackoff } from './toy'
 
 const LIMIT = 1000 // 预留余量，平台上限 1024 字节
 const bytes = (s: string) => new TextEncoder().encode(s).length
@@ -47,7 +47,8 @@ const numDay = (n: number) => {
 function encodeGame(id: string): string | null {
   const b = store.bests[id]
   const recs = store.records[id] || []
-  if (!b && !recs.length) return null
+  const c = Math.max(store.counts[id] || 0, recs.length)
+  if (!b && !recs.length && !c) return null
   const best: Record<string, number> = { ...(b || {}) }
   const vks = Object.keys(best)
   // 记录的设置组合都应在 best 里；以防万一补上
@@ -55,18 +56,18 @@ function encodeGame(id: string): string | null {
   const h = recs.map(r => [Math.floor(r.t / 1000).toString(36), vks.indexOf(r.v), r.s] as [string, number, number])
   // 从最近的记录往前取，直到体积超限
   let lo = 0
-  let json = JSON.stringify({ b: best, h })
+  let json = JSON.stringify({ b: best, c, h })
   while (bytes(json) > LIMIT && lo < h.length) {
     lo += Math.max(1, Math.ceil((h.length - lo) / 8))
-    json = JSON.stringify({ b: best, h: h.slice(lo) })
+    json = JSON.stringify({ b: best, c, h: h.slice(lo) })
   }
-  return bytes(json) > LIMIT ? JSON.stringify({ b: best, h: [] }) : json
+  return bytes(json) > LIMIT ? JSON.stringify({ b: best, c, h: [] }) : json
 }
 
 function mergeGame(id: string, raw: string) {
   const g = gameById[id]
   if (!g) return
-  let data: { b?: Record<string, number>; h?: [string, number, number][] }
+  let data: { b?: Record<string, number>; c?: number; h?: [string, number, number][] }
   try { data = JSON.parse(raw) } catch { return }
   const best = data.b || {}
   const vks = Object.keys(best)
@@ -80,6 +81,7 @@ function mergeGame(id: string, raw: string) {
     list.push({ t: t * 1000, v, s } satisfies RecordItem)
   }
   list.sort((a, b) => a.t - b.t)
+  store.counts[id] = Math.max(store.counts[id] || 0, data.c || 0, list.length)
 }
 
 function encodeDays(): string {
@@ -165,7 +167,12 @@ let flushTimer = 0
 
 export async function initCloud() {
   const toy = getToy()
-  if (!toy || !(await supports('getCloudStorage'))) return
+  if (!toy) return
+  if (isPreview()) {
+    cloud.problem = 'preview'
+    return
+  }
+  if (!(await supports('getCloudStorage'))) return
   cloud.busy = true
   try {
     const data = await withBackoff(() => toy.getCloudStorage())

@@ -21,7 +21,7 @@ export const LEVELS: Record<string, Level> = {
   expert: { caps: [4, 3, 2], balls: 4, range: [7, 10] },
 }
 
-export const BALL_COLORS = ['#e5484d', '#2f9e6e', '#3e63dd', '#e0a100']
+export const BALL_COLORS = ['#ff5a5f', '#22c55e', '#3b82f6', '#ffd43b']
 
 export const stateKey = (s: LState) => s.map(p => p.join('')).join('|')
 export const cloneState = (s: LState): LState => s.map(p => p.slice())
