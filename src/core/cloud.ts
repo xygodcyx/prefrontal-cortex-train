@@ -112,6 +112,24 @@ function mergeSettings(raw: string) {
   }
 }
 
+function encodeProfile(): string | null {
+  if (!store.prefs.profileAuto || !store.profile) return null
+  const p: { a: string; n: string; l?: number } = { a: store.profile.avatar, n: store.profile.nickname }
+  if (typeof store.profile.level === 'number') p.l = store.profile.level
+  const raw = JSON.stringify(p)
+  return bytes(raw) <= LIMIT ? raw : null
+}
+
+function mergeProfile(raw: string) {
+  let d: { a?: string; n?: string; l?: number }
+  try { d = JSON.parse(raw) } catch { return }
+  if (typeof d.n !== 'string' || !d.n) return
+  store.prefs.profileAuto = true
+  if (!store.profile) {
+    store.profile = { avatar: d.a || '', nickname: d.n, level: typeof d.l === 'number' ? d.l : undefined }
+  }
+}
+
 /* 伦敦塔已出题目：位图 */
 const seenKey = (ns: string) => 's_' + ns.replace(/[^A-Za-z0-9_-]/g, '-')
 const SEEN_NS = ['easy', 'mid', 'hard', 'expert'].map(l => `london:${l}`)
@@ -152,6 +170,8 @@ function snapshot(): Record<string, string> {
   if (days) out.days = days
   const set = JSON.stringify(store.settings)
   if (set !== '{}' && bytes(set) <= LIMIT) out.set = set
+  const prof = encodeProfile()
+  if (prof) out.prof = prof
   for (const ns of SEEN_NS) {
     const v = encodeSeen(ns)
     if (v) out[seenKey(ns)] = v
@@ -181,6 +201,7 @@ export async function initCloud() {
       if (k.startsWith('g_')) mergeGame(k.slice(2), v)
       else if (k === 'days') mergeDays(v)
       else if (k === 'set') mergeSettings(v)
+      else if (k === 'prof') mergeProfile(v)
     }
     for (const ns of SEEN_NS) if (data[seenKey(ns)]) mergeSeen(ns, data[seenKey(ns)])
     save()

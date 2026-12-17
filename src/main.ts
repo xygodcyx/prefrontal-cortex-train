@@ -12,10 +12,10 @@ if (target) void router.replace(target)
 
 createApp(App).use(router).mount('#app')
 
-// B站 Toy 环境：安全区适配 + 云端同步 + 已授权资料复用（非 Toy 环境下自动跳过）
+// B站 Toy 环境：安全区适配 + 云端同步 + 已授权资料复用（云端还原 prof 后也自动静默刷新一次）
 void initSafeArea()
-void initCloud()
 void initProfile()
+void initCloud().then(() => initProfile())
 
 // 阻止 iOS Safari 双指缩放
 document.addEventListener('gesturestart', e => e.preventDefault())
