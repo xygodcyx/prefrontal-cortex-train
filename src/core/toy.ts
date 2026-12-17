@@ -43,6 +43,15 @@ export interface ToySDK {
   getQrCode(req?: { path?: string; size?: number }): Promise<{ base64: string; url: string }>
   sharePicture(req: { url?: string; base64Data?: string }): Promise<void>
   saveImageToAlbum(req: { url?: string; base64Data?: string; hintMsg?: string }): Promise<{ localPath: string }>
+  saveMediaToAlbum?(req: {
+    type: 'image' | 'video'
+    url?: string
+    base64Data?: string
+    blob?: Blob
+    mimeType?: string
+    fileName?: string
+    hintMsg?: string
+  }): Promise<{ localPath: string }>
   getCloudStorage(keys?: string[]): Promise<Record<string, string>>
   setCloudStorage(items: Record<string, string>): Promise<void>
   removeCloudStorage(keys: string[]): Promise<void>
@@ -68,6 +77,9 @@ export interface ToyError {
 }
 
 export const getToy = (): ToySDK | null => window.toy ?? null
+
+/** 是否在哔哩哔哩 App 内（与 toy-sdk.js 判定一致） */
+export const isBiliApp = () => /BiliApp/i.test(navigator.userAgent)
 
 /** 是否处于 Toy 创作者预览页（/toy/preview/...）：预览页禁止写入，且新建预览尚无正式 toy_id */
 export const isPreview = () => /^\/toy\/preview(?:\/|$)/.test(location.pathname)
