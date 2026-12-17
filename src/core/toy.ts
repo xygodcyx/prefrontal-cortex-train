@@ -72,18 +72,20 @@ export const getToy = (): ToySDK | null => window.toy ?? null
 /** 是否处于 Toy 创作者预览页（/toy/preview/...）：预览页禁止写入，且新建预览尚无正式 toy_id */
 export const isPreview = () => /^\/toy\/preview(?:\/|$)/.test(location.pathname)
 
-const supportCache = new Map<string, Promise<boolean>>()
+const supportCache = new Map<string, boolean>()
 
-/** 能力探测（结果缓存）；无 SDK 时恒为 false */
-export function supports(ability: string): Promise<boolean> {
+/** 能力探测（仅缓存 true，避免 JSBridge 尚未就绪时把 false 锁死）；无 SDK 时恒为 false */
+export async function supports(ability: string): Promise<boolean> {
   const toy = getToy()
-  if (!toy) return Promise.resolve(false)
-  let p = supportCache.get(ability)
-  if (!p) {
-    p = toy.isSupport(ability).then(Boolean, () => false)
-    supportCache.set(ability, p)
+  if (!toy) return false
+  if (supportCache.get(ability)) return true
+  try {
+    const ok = Boolean(await toy.isSupport(ability))
+    if (ok) supportCache.set(ability, true)
+    return ok
+  } catch {
+    return false
   }
-  return p
 }
 
 export const errType = (e: unknown) => (e as ToyError | undefined)?.type

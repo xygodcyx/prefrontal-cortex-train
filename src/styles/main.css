@@ -747,11 +747,13 @@ ol, ul { list-style: none; }
 @keyframes sheet-up { from { transform: translateY(32px); opacity: 0; } }
 .poster-box { display: grid; place-items: center; min-height: 220px; }
 .poster-box img {
-  width: min(100%, 360px, calc((92vh - 200px) * 0.67));
+  width: min(100%, 360px, calc((92vh - 210px) * 0.67));
   border-radius: var(--r); border: var(--bw) solid var(--ink); box-shadow: var(--sh-md);
   display: block;
+  -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto;
 }
-.sheet-tip { text-align: center; font-size: 13px; font-weight: 700; color: var(--text); margin-top: 10px; }
+.poster-hint { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); margin-top: 10px; }
+.sheet-tip { text-align: center; font-size: 13px; font-weight: 750; color: var(--text); margin-top: 10px; }
 .sheet-actions { display: grid; gap: 10px; margin-top: 14px; }
 
 /* ============ 排行榜页 ============ */
