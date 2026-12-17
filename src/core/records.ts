@@ -46,11 +46,17 @@ export function scoreSpec(g: GameMeta, s: Settings | string): ScoreSpec {
   return { better: g.better, unit: g.unit, fmt: g.fmt, ...g.scoreFor?.(settings) }
 }
 
-/** 计算最佳成绩；recs 需为同一设置组合下的记录 */
-export function bestOf(g: GameMeta, recs: RecordItem[]): number | null {
-  if (!recs.length) return null
+/**
+ * 计算最佳成绩；recs 需为同一设置组合下的记录。
+ * 同时参考持久化的最佳成绩（旧记录被裁剪、或来自云端同步）。
+ */
+export function bestOf(g: GameMeta, recs: RecordItem[], vk = recs[0]?.v): number | null {
+  if (vk == null) return null
   const vals = recs.map(r => r.s)
-  return scoreSpec(g, recs[0].v).better === 'low' ? Math.min(...vals) : Math.max(...vals)
+  const saved = store.bests[g.id]?.[vk]
+  if (saved != null) vals.push(saved)
+  if (!vals.length) return null
+  return scoreSpec(g, vk).better === 'low' ? Math.min(...vals) : Math.max(...vals)
 }
 
 export function fmtScore(g: GameMeta, s: number | null, vk: string) {
@@ -69,8 +75,10 @@ export function lastVariantRecords(g: GameMeta) {
   return { vk, recs: recs.filter(r => r.v === vk) }
 }
 
+export const trainingDays = () => new Set([...store.days, ...allRecords().map(r => dayKey(r.t))])
+
 export function streak() {
-  const days = new Set(allRecords().map(r => dayKey(r.t)))
+  const days = trainingDays()
   const d = new Date()
   if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1)
   let n = 0

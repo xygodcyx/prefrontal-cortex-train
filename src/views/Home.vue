@@ -9,7 +9,10 @@ import { allRecords, store, toggleSound } from '@/core/store'
 import { bestOf, fmtScore, lastVariantRecords, playedToday, streak } from '@/core/records'
 import { dayKey } from '@/core/utils'
 import { play } from '@/core/sound'
+import { getToy } from '@/core/toy'
 import type { GameMeta } from '@/core/types'
+
+const hasToy = !!getToy()
 
 const today = dayKey(Date.now())
 const all = computed(() => allRecords())
@@ -58,6 +61,7 @@ function onSound() {
         <button class="icon-btn" aria-label="声音" @click="onSound">
           <Icon :d="store.prefs.sound ? icons.soundOn : icons.soundOff" />
         </button>
+        <RouterLink v-if="hasToy" class="icon-btn" to="/rank" aria-label="排行榜"><Icon :d="icons.trophy" /></RouterLink>
         <RouterLink class="icon-btn" to="/stats" aria-label="训练记录"><Icon :d="icons.chart" /></RouterLink>
       </div>
     </header>
@@ -112,6 +116,6 @@ function onSound() {
       </div>
     </section>
 
-    <footer class="foot">每天 10–15 分钟，坚持比强度更重要 · 数据仅保存在本机</footer>
+    <footer class="foot">每天 10–15 分钟，坚持比强度更重要 · {{ hasToy ? '登录后记录自动同步到账号' : '数据仅保存在本机' }}</footer>
   </div>
 </template>

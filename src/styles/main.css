@@ -453,6 +453,74 @@ ol, ul { list-style: none; }
 .lt-base { grid-column: 1 / -1; height: 8px; border-radius: 5px; background: var(--line); }
 .lt-board.small .lt-base { height: 5px; }
 
+/* ============ 排行榜提交 / 分享（结果页） ============ */
+.rank-panel {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  margin-top: 14px; padding: 14px 14px 14px 16px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); text-align: left;
+}
+.rp-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
+.rp-ico { font-size: 22px; color: #d4a017; flex: none; }
+.rp-text { display: flex; flex-direction: column; min-width: 0; }
+.rp-text b { font-size: 15px; }
+.rp-text small { font-size: 12px; color: var(--muted); }
+.rp-text small.bad { color: var(--bad); }
+.chip-btn.solid { background: var(--c); color: #fff; box-shadow: none; font-weight: 600; }
+.rank-panel .chip-btn { flex: none; padding: 8px 14px; }
+.share-bar { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+
+.sheet-mask {
+  position: fixed; inset: 0; z-index: 50; background: rgba(10, 20, 18, .45);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.sheet {
+  width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto;
+  background: var(--bg); border-radius: 24px 24px 0 0;
+  padding: 18px 18px calc(18px + var(--sab));
+  animation: sheet-up .22s ease-out;
+}
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
+.poster-box { display: grid; place-items: center; min-height: 240px; }
+.poster-box img { width: min(100%, 360px, calc((92vh - 200px) * 0.67)); border-radius: 16px; box-shadow: var(--shadow-lg); display: block; }
+.sheet-tip { text-align: center; font-size: 13px; color: var(--muted); margin-top: 10px; }
+.sheet-actions { display: grid; gap: 10px; margin-top: 16px; }
+
+/* ============ 排行榜页 ============ */
+.board-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 12px; margin: 0 -2px; scrollbar-width: none; }
+.board-tabs::-webkit-scrollbar { display: none; }
+.board-tabs button {
+  flex: none; padding: 8px 16px; border-radius: 999px; font-size: 14px;
+  background: var(--card); color: var(--muted); box-shadow: var(--shadow);
+}
+.board-tabs button.on { background: var(--primary); color: #fff; font-weight: 600; }
+.board-info { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+.board-info div { display: flex; flex-direction: column; min-width: 0; }
+.board-info b { font-size: 16px; }
+.board-info small { font-size: 12px; color: var(--muted); }
+.board-info .chip-btn { flex: none; }
+.period-seg { margin-bottom: 12px; }
+.period-seg button.on { color: var(--primary); }
+.my-rank {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px; margin-bottom: 12px; border-radius: 16px;
+  background: rgba(31, 184, 159, .1); font-size: 14px;
+}
+.my-rank span { color: var(--muted); }
+.my-rank b { color: var(--primary); }
+.my-rank b.muted { color: var(--muted); font-weight: 400; font-size: 13px; }
+.rank-list { padding: 6px 16px; }
+.rank-tip { text-align: center; color: var(--muted); font-size: 14px; padding: 28px 0; }
+.rank-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.rank-row + .rank-row { border-top: 1px solid var(--line); }
+.rank-no { width: 26px; text-align: center; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rank-row.top .rank-no { color: #d4a017; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--bg); flex: none; }
+.rank-name { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-score { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.rank-foot { text-align: center; font-size: 12px; color: var(--muted); padding: 8px 0 6px; }
+.empty p { text-align: center; color: var(--muted); padding: 20px 0; }
+.sync-line { text-align: center; font-size: 12px; color: var(--muted); margin-top: 16px; }
+.icon-btn:disabled { opacity: .5; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

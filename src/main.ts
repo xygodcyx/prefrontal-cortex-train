@@ -1,9 +1,19 @@
 import { createApp } from 'vue'
 import App from './App.vue'
-import { router } from './router'
+import { deepLinkTarget, router } from './router'
+import { initSafeArea } from './core/toy'
+import { initCloud } from './core/cloud'
 import './styles/main.css'
 
+// 分享链接 index.html?g=<训练id> → 直接进入该训练
+const target = deepLinkTarget()
+if (target) void router.replace(target)
+
 createApp(App).use(router).mount('#app')
+
+// B站 Toy 环境：安全区适配 + 云端同步（非 Toy 环境下自动跳过）
+void initSafeArea()
+void initCloud()
 
 // 阻止 iOS Safari 双指缩放
 document.addEventListener('gesturestart', e => e.preventDefault())

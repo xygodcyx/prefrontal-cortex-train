@@ -2,10 +2,14 @@
 import { onBeforeUnmount, onMounted, provide, ref } from 'vue'
 import Icon from '@/components/Icon.vue'
 import GameTile from '@/components/GameTile.vue'
+import RankPanel from '@/components/RankPanel.vue'
+import ShareBar from '@/components/ShareBar.vue'
 import { gameById } from '@/games'
 import { icons } from '@/core/icons'
 import { GAME_HOST } from '@/core/game'
 import { addRecord } from '@/core/store'
+import { scheduleFlush } from '@/core/cloud'
+import { submitTrainingDays } from '@/core/boards'
 import { bestOf, fmtScore, getSettings, scoreSpec, variantKey, variantLabel, variantRecords } from '@/core/records'
 import { play, unlockAudio } from '@/core/sound'
 import { tint } from '@/core/utils'
@@ -55,12 +59,15 @@ function start() {
 
 function finish(res: GameResult) {
   const prev = variantRecords(game, vk)
-  const prevBest = bestOf(game, prev)
+  const prevBest = bestOf(game, prev, vk)
   const isRecord = prevBest != null && (spec.better === 'low' ? res.score < prevBest : res.score > prevBest)
-  addRecord(game.id, { t: Date.now(), v: vk, s: res.score })
+  addRecord(game.id, { t: Date.now(), v: vk, s: res.score }, spec.better)
   play(isRecord ? 'win' : 'good')
   result.value = { res, isRecord, prevBest }
   phase.value = 'result'
+  // 结算时才落盘到云端（合并为一次写入），训练天数榜每天最多提交一次
+  scheduleFlush()
+  void submitTrainingDays()
 }
 
 provide(GAME_HOST, {
@@ -118,6 +125,16 @@ const back = () => goBack(`/g/${game.id}`)
         <div v-for="[k, v] in result.res.details" :key="k" class="r-item"><b>{{ v }}</b><span>{{ k }}</span></div>
       </div>
       <p v-if="result.res.note" class="r-note">{{ result.res.note }}</p>
+
+      <RankPanel :game-id="game.id" :settings="settings" :score="result.res.score" />
+      <ShareBar
+        :game="game"
+        :label="label"
+        :score="spec.fmt(result.res.score)"
+        :unit="spec.unit"
+        :badge="result.isRecord ? '新纪录' : undefined"
+        :details="result.res.details || []"
+      />
 
       <div class="r-actions">
         <button class="btn ghost" @click="back">返回</button>

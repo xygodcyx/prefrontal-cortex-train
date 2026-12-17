@@ -6,13 +6,23 @@ import GameTile from '@/components/GameTile.vue'
 import { games } from '@/games'
 import { icons } from '@/core/icons'
 import { allRecords, clearRecords, getRecords } from '@/core/store'
-import { bestOf, labelFromKey, lastVariantRecords, scoreSpec, streak } from '@/core/records'
+import { bestOf, labelFromKey, lastVariantRecords, scoreSpec, streak, trainingDays } from '@/core/records'
 import { dayKey } from '@/core/utils'
+import { cloud, clearCloudRecords } from '@/core/cloud'
+import { getToy } from '@/core/toy'
 import type { GameMeta, RecordItem } from '@/core/types'
 import { goBack } from '@/router'
 
+const hasToy = !!getToy()
+const syncText = computed(() => {
+  if (cloud.busy) return '正在同步…'
+  if (cloud.enabled) return cloud.problem ? '同步失败，稍后会自动重试' : '已同步到哔哩哔哩账号'
+  if (cloud.problem === 'not_logged_in') return '登录后可在多台设备间同步记录'
+  return '暂时无法同步，记录保存在本机'
+})
+
 const all = computed(() => allRecords())
-const trainDays = computed(() => new Set(all.value.map(r => dayKey(r.t))).size)
+const trainDays = computed(() => trainingDays().size)
 
 const week = computed(() => {
   const days: { label: string; n: number }[] = []
@@ -54,7 +64,10 @@ function spark(g: GameMeta, recs: RecordItem[]) {
 }
 
 function onClear() {
-  if (confirm('确定清除所有训练记录吗？此操作不可恢复。')) clearRecords()
+  if (confirm('确定清除所有训练记录吗？此操作不可恢复。')) {
+    clearRecords()
+    void clearCloudRecords()
+  }
 }
 </script>
 
@@ -115,6 +128,7 @@ function onClear() {
       </RouterLink>
     </div>
 
+    <p v-if="hasToy" class="sync-line">{{ syncText }}</p>
     <button class="text-btn" @click="onClear">清除全部记录</button>
   </div>
 </template>

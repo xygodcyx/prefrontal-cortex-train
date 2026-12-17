@@ -17,7 +17,7 @@ const catName = categories.find(c => c.id === game.cat)?.name
 
 const recs = computed(() => variantRecords(game, variantKey(game, settings)))
 const spec = computed(() => scoreSpec(game, settings))
-const best = computed(() => bestOf(game, recs.value))
+const best = computed(() => bestOf(game, recs.value, variantKey(game, settings)))
 const last = computed(() => (recs.value.length ? recs.value[recs.value.length - 1].s : null))
 
 function choose(key: string, v: SettingValue) {

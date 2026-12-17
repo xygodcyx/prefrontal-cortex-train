@@ -3,6 +3,7 @@ import Home from './views/Home.vue'
 import Intro from './views/Intro.vue'
 import Play from './views/Play.vue'
 import Stats from './views/Stats.vue'
+import Rank from './views/Rank.vue'
 import { gameById } from './games'
 
 const gameExists = (to: RouteLocationNormalized) => (gameById[String(to.params.id)] ? true : '/')
@@ -15,6 +16,7 @@ export const router = createRouter({
     { path: '/g/:id', component: Intro, props: true, beforeEnter: gameExists },
     { path: '/g/:id/play', component: Play, props: true, beforeEnter: gameExists },
     { path: '/stats', component: Stats },
+    { path: '/rank', component: Rank },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
   scrollBehavior: () => ({ top: 0 }),
@@ -24,4 +26,14 @@ export const router = createRouter({
 export function goBack(fallback: string) {
   if (window.history.state?.back) router.back()
   else router.replace(fallback)
+}
+
+/**
+ * 分享链接 / 二维码使用 index.html?g=<训练id>（Toy 的 share 只接受相对路径 + query），
+ * 启动时如果没有 hash 路由，就跳到对应训练的介绍页。
+ */
+export function deepLinkTarget(): string | null {
+  const g = new URLSearchParams(location.search).get('g')
+  const hasRoute = location.hash.replace(/^#\/?/, '') !== ''
+  return g && gameById[g] && !hasRoute ? `/g/${g}` : null
 }

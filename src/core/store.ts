@@ -1,12 +1,17 @@
 import { reactive } from 'vue'
-import type { RecordItem, Settings } from './types'
+import type { Better, RecordItem, Settings } from './types'
+import { dayKey } from './utils'
 
 interface Data {
   records: Record<string, RecordItem[]>
   settings: Record<string, Settings>
-  prefs: { sound: boolean }
+  prefs: { sound: boolean; rankAuto: boolean; daysSubmitted: number }
   /** 已出过的题目 id（按题库命名空间），用于跨局去重 */
   seen: Record<string, string[]>
+  /** 各游戏各设置组合的历史最佳（记录被裁剪后依然保留） */
+  bests: Record<string, Record<string, number>>
+  /** 训练过的日期（dayKey），用于连续天数 */
+  days: string[]
 }
 
 const KEY = 'pfc-train-v1'
@@ -22,8 +27,11 @@ function load(): Data {
   return {
     records: raw.records || {},
     settings: raw.settings || {},
-    prefs: Object.assign({ sound: true }, raw.prefs),
+    prefs: Object.assign({ sound: true, rankAuto: false, daysSubmitted: 0 }, raw.prefs),
     seen: raw.seen || {},
+    bests: raw.bests || {},
+    // 旧数据没有 days 字段时从记录中推导
+    days: raw.days || [...new Set(Object.values(raw.records || {}).flat().map(r => dayKey(r.t)))],
   }
 }
 
@@ -39,17 +47,29 @@ export function save() {
 
 export const getRecords = (id: string): RecordItem[] => store.records[id] || []
 
-export function addRecord(id: string, rec: RecordItem) {
+export function addRecord(id: string, rec: RecordItem, better: Better) {
   const list = (store.records[id] = store.records[id] || [])
   list.push(rec)
   if (list.length > MAX_PER_GAME) list.splice(0, list.length - MAX_PER_GAME)
+  mergeBest(id, rec.v, rec.s, better)
+  const dk = dayKey(rec.t)
+  if (!store.days.includes(dk)) store.days.push(dk)
   save()
+}
+
+/** 合并一条最佳成绩（不保存） */
+export function mergeBest(id: string, vk: string, s: number, better: Better) {
+  const m = (store.bests[id] = store.bests[id] || {})
+  const cur = m[vk]
+  if (cur == null || (better === 'low' ? s < cur : s > cur)) m[vk] = s
 }
 
 export const allRecords = (): RecordItem[] => Object.values(store.records).flat()
 
 export function clearRecords() {
   store.records = {}
+  store.bests = {}
+  store.days = []
   save()
 }
 
