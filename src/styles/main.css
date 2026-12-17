@@ -773,14 +773,25 @@ ol, ul { list-style: none; }
 .period-seg { margin-bottom: 14px; }
 .period-seg button.on { background: var(--primary); color: var(--on-accent); }
 .my-rank {
-  display: flex; justify-content: space-between; align-items: center;
+  display: flex; flex-direction: column; gap: 10px;
   padding: 12px 16px; margin-bottom: 14px; border-radius: var(--r);
   background: var(--primary); color: var(--on-accent);
   border: var(--bw) solid var(--ink); box-shadow: var(--sh-sm);
   font-size: 14px; font-weight: 800;
 }
+.my-rank-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .my-rank b { font-family: var(--mono); font-weight: 900; }
 .my-rank b.muted { opacity: .75; font-weight: 700; font-size: 13px; }
+.my-rank-sync {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding-top: 10px; border-top: 1.5px solid var(--on-accent);
+}
+.my-rank-sync small { font-family: var(--mono); font-size: 12px; font-weight: 800; }
+.my-rank-sync .chip-btn {
+  padding: 6px 12px; font-size: 12.5px;
+  background: #ffffff; color: #141414; border-color: #141414; box-shadow: 2px 2px 0 #141414;
+}
+.my-rank-err { font-size: 12px; font-weight: 800; color: #b91c1c; }
 .rank-list { padding: 6px 16px; }
 .rank-tip { text-align: center; color: var(--muted); font-size: 14px; font-weight: 700; padding: 26px 8px; }
 .rank-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }

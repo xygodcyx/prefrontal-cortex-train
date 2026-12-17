@@ -5,9 +5,10 @@
  * 修改这里即可调整榜位含义。注意：已上线后改变某榜的计分方式会让新旧成绩混在一起。
  */
 import type { Settings } from './types'
-import { trainingDays } from './records'
+import { gameById } from '@/games'
+import { bestOf, settingsFromKey, trainingDays, variantKey, variantRecords } from './records'
 import { save, store } from './store'
-import { getToy, withBackoff } from './toy'
+import { errType, getToy, isPreview, withBackoff } from './toy'
 
 export interface BoardDef {
   board: number
@@ -81,6 +82,35 @@ export const DAYS_BOARD = 5
 /** 本局成绩可以进入的榜（训练天数榜单独处理） */
 export const boardFor = (gameId: string, s: Settings) => BOARDS.find(b => b.match(gameId, s)) || null
 
+/** 从本地/云同步记录中算出某榜位对应的最佳上榜分数（无记录返回 null） */
+export function localBestRank(def: BoardDef): number | null {
+  if (def.board === DAYS_BOARD) {
+    const n = trainingDays().size
+    return n > 0 ? n : null
+  }
+  if (!def.gameId) return null
+  const g = gameById[def.gameId]
+  if (!g) return null
+
+  // 收集该游戏所有出现过的设置组合
+  const vks = new Set<string>(Object.keys(store.bests[g.id] || {}))
+  for (const r of store.records[g.id] || []) vks.add(r.v)
+  if (def.preset && g.settings.every(o => o.key in def.preset!)) {
+    vks.add(variantKey(g, def.preset))
+  }
+
+  let best: number | null = null
+  for (const vk of vks) {
+    const s = settingsFromKey(g, vk)
+    if (!def.match(g.id, s)) continue
+    const score = bestOf(g, variantRecords(g, vk), vk)
+    if (score == null) continue
+    const rankScore = def.toRank(score, s)
+    if (best == null || rankScore > best) best = rankScore
+  }
+  return best
+}
+
 export interface SubmitResult {
   /** 平台返回的我的总榜最佳（上榜分数） */
   best: number
@@ -88,24 +118,38 @@ export interface SubmitResult {
   weekRank: number | null
 }
 
-/** 提交一局成绩，并查询本周名次 */
-export async function submitToBoard(def: BoardDef, score: number, s: Settings): Promise<SubmitResult> {
+/** 提交一个已转换好的上榜分数，并查询本周名次 */
+export async function submitRawToBoard(board: number, rankScore: number): Promise<SubmitResult> {
   const toy = getToy()
   if (!toy) throw { type: 'unsupported' }
-  const r = await withBackoff(() => toy.submitScore({ board: def.board, score: def.toRank(score, s) }))
-  // 首次提交会由平台完成用户数据确认；成功后之后的成绩自动提交
-  if (!store.prefs.rankAuto) {
-    store.prefs.rankAuto = true
-    save()
-  }
-  let weekRank: number | null = null
   try {
-    const mine = await toy.getMyRank({ board: def.board, period: 'week' })
-    if (mine.ranked) weekRank = mine.rank
-  } catch {
-    /* 名次只是附加信息 */
+    const r = await withBackoff(() => toy.submitScore({ board, score: rankScore }))
+    store.prefs.rankAuto = true
+    store.prefs.rankDeclined = false
+    if (board === DAYS_BOARD) store.prefs.daysSubmitted = Math.max(store.prefs.daysSubmitted, rankScore)
+    save()
+    let weekRank: number | null = null
+    try {
+      const mine = await toy.getMyRank({ board, period: 'week' })
+      if (mine.ranked) weekRank = mine.rank
+    } catch {
+      /* 名次只是附加信息 */
+    }
+    return { best: r.score, weekRank }
+  } catch (e) {
+    if (errType(e) === 'user_denied') {
+      store.prefs.rankDeclined = true
+      save()
+    }
+    throw e
   }
-  return { best: r.score, weekRank }
+}
+
+/** 提交一局成绩，并在成功后顺带同步训练天数榜 */
+export async function submitToBoard(def: BoardDef, score: number, s: Settings): Promise<SubmitResult> {
+  const res = await submitRawToBoard(def.board, def.toRank(score, s))
+  void submitTrainingDays()
+  return res
 }
 
 /**
@@ -113,7 +157,7 @@ export async function submitToBoard(def: BoardDef, score: number, s: Settings): 
  */
 export async function submitTrainingDays() {
   const toy = getToy()
-  if (!toy || !store.prefs.rankAuto) return
+  if (!toy || isPreview() || !store.prefs.rankAuto) return
   const n = trainingDays().size
   if (n <= store.prefs.daysSubmitted) return
   try {

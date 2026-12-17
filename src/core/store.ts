@@ -5,7 +5,7 @@ import { dayKey } from './utils'
 interface Data {
   records: Record<string, RecordItem[]>
   settings: Record<string, Settings>
-  prefs: { sound: boolean; rankAuto: boolean; profileAuto: boolean; daysSubmitted: number }
+  prefs: { sound: boolean; rankAuto: boolean; rankDeclined: boolean; profileAuto: boolean; daysSubmitted: number }
   /** 已出过的题目 id（按题库命名空间），用于跨局去重 */
   seen: Record<string, string[]>
   /** 各游戏各设置组合的历史最佳（记录被裁剪后依然保留） */
@@ -34,7 +34,7 @@ function load(): Data {
   return {
     records: recs,
     settings: raw.settings || {},
-    prefs: Object.assign({ sound: true, rankAuto: false, profileAuto: false, daysSubmitted: 0 }, raw.prefs),
+    prefs: Object.assign({ sound: true, rankAuto: false, rankDeclined: false, profileAuto: false, daysSubmitted: 0 }, raw.prefs),
     seen: raw.seen || {},
     bests: raw.bests || {},
     counts,

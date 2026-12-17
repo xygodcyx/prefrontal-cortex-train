@@ -28,9 +28,9 @@ async function submit() {
   }
 }
 
-// 用户同意过上榜后自动提交；首次需要用户点击（平台会弹出数据确认）
+// 结算后自动提交到排行榜（首次提交会由平台弹出数据确认；若用户拒绝则改为手动按钮，不再打扰）
 onMounted(() => {
-  if (def && !preview && store.prefs.rankAuto) void submit()
+  if (def && !preview && !store.prefs.rankDeclined) void submit()
 })
 </script>
 

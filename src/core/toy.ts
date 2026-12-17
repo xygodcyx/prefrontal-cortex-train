@@ -98,7 +98,10 @@ export function toyErrorText(e: unknown): string {
     case 'user_denied': return '你取消了授权'
     case 'unsupported': return '当前环境不支持，请在哔哩哔哩 App 中打开'
     case 'invalid_param': return '参数错误'
-    default: return '网络异常，请稍后再试'
+    default: {
+      const code = (e as ToyError | undefined)?.code
+      return code ? `网络异常（${code}），请稍后再试` : '网络异常，请稍后再试'
+    }
   }
 }
 

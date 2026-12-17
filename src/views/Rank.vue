@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '@/components/Icon.vue'
 import { icons } from '@/core/icons'
-import { BOARDS } from '@/core/boards'
+import { BOARDS, localBestRank, submitRawToBoard } from '@/core/boards'
 import { gameById } from '@/games'
 import { getSettings, saveSettings } from '@/core/records'
 import { fixUrl, getToy, isPreview, toyErrorText, withBackoff, type RankItem, type RankPeriod } from '@/core/toy'
@@ -25,6 +25,31 @@ const cache = new Map<string, View>() // 本页内缓存，避免重复请求（
 const view = ref<View | null>(null)
 const loading = ref(false)
 const error = ref('')
+const syncing = ref(false)
+const syncError = ref('')
+
+const localBest = computed(() => localBestRank(def.value))
+const canSyncLocal = computed(() => {
+  if (preview || !view.value || localBest.value == null || !view.value.mine) return false
+  if (!view.value.mine.ranked) return true
+  return period.value === 'all' && localBest.value > view.value.mine.score
+})
+
+async function syncLocal() {
+  if (syncing.value || localBest.value == null) return
+  syncing.value = true
+  syncError.value = ''
+  try {
+    await submitRawToBoard(def.value.board, localBest.value)
+    // 清掉该榜位的各周期缓存后刷新
+    for (const k of [...cache.keys()]) if (k.startsWith(`${def.value.board}|`)) cache.delete(k)
+    await load(true)
+  } catch (e) {
+    syncError.value = toyErrorText(e)
+  } finally {
+    syncing.value = false
+  }
+}
 
 async function load(force = false) {
   if (!toy || preview) return
@@ -66,6 +91,7 @@ async function load(force = false) {
 }
 
 watch([boardNo, period], () => {
+  syncError.value = ''
   router.replace({ query: { b: boardNo.value } })
   void load()
 }, { immediate: true })
@@ -119,10 +145,19 @@ function practice() {
 
       <template v-else>
         <div v-if="view" class="my-rank">
-          <span>我的名次</span>
-          <b v-if="view.mine?.ranked">第 {{ view.mine.rank }} 名 · {{ def.fmt(view.mine.score) }}</b>
-          <b v-else-if="view.mine">暂未上榜</b>
-          <b v-else class="muted">{{ view.mineError }}</b>
+          <div class="my-rank-top">
+            <span>我的名次</span>
+            <b v-if="view.mine?.ranked">第 {{ view.mine.rank }} 名 · {{ def.fmt(view.mine.score) }}</b>
+            <b v-else-if="view.mine">暂未上榜</b>
+            <b v-else class="muted">{{ view.mineError }}</b>
+          </div>
+          <div v-if="canSyncLocal && localBest != null" class="my-rank-sync">
+            <small>已有本地最佳 {{ def.fmt(localBest) }}</small>
+            <button class="chip-btn" :disabled="syncing" @click="syncLocal">
+              {{ syncing ? '提交中…' : '提交上榜' }}
+            </button>
+          </div>
+          <p v-if="syncError" class="my-rank-err">{{ syncError }}</p>
         </div>
 
         <div class="panel rank-list">

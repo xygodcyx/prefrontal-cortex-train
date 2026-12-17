@@ -9,7 +9,7 @@ import { icons } from '@/core/icons'
 import { GAME_HOST } from '@/core/game'
 import { addRecord } from '@/core/store'
 import { scheduleFlush } from '@/core/cloud'
-import { submitTrainingDays } from '@/core/boards'
+import { boardFor, submitTrainingDays } from '@/core/boards'
 import { bestOf, fmtScore, getSettings, scoreSpec, variantKey, variantLabel, variantRecords } from '@/core/records'
 import { play, unlockAudio } from '@/core/sound'
 import { tint } from '@/core/utils'
@@ -65,9 +65,9 @@ function finish(res: GameResult) {
   play(isRecord ? 'win' : 'good')
   result.value = { res, isRecord, prevBest }
   phase.value = 'result'
-  // 结算时才落盘到云端（合并为一次写入），训练天数榜每天最多提交一次
+  // 结算时落盘到云端（合并为一次写入）；无专属榜的训练在这里同步训练天数榜（有专属榜的由 RankPanel 顺序提交）
   scheduleFlush()
-  void submitTrainingDays()
+  if (!boardFor(game.id, settings)) void submitTrainingDays()
 }
 
 provide(GAME_HOST, {
@@ -123,12 +123,13 @@ const back = () => goBack(`/g/${game.id}`)
       <div v-else-if="result.prevBest == null" class="r-badge">首次记录</div>
       <div v-else class="r-badge">最佳 {{ fmtScore(game, result.prevBest, vk) }}</div>
 
+      <RankPanel :game-id="game.id" :settings="settings" :score="result.res.score" />
+
       <div v-if="result.res.details?.length" class="r-details">
         <div v-for="[k, v] in result.res.details" :key="k" class="r-item"><b>{{ v }}</b><span>{{ k }}</span></div>
       </div>
       <p v-if="result.res.note" class="r-note">{{ result.res.note }}</p>
 
-      <RankPanel :game-id="game.id" :settings="settings" :score="result.res.score" />
       <ShareBar
         :game="game"
         :label="label"
